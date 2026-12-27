@@ -33,16 +33,36 @@ function decompose(word) {
   return parts;
 }
 
-function search(query, limit = 6) {
+function searchMatches(query, limit = 6) {
   const key = normalize(query).replace(/[\u318D\u318E\u119E\u11A2\u00B7\u2025]+$/u, "");
   if (key.length < 2 || !/^[가-힣ㄱ-ㅎㅏ-ㅣ]+$/.test(key) || limit <= 0) return [];
   const parts = decompose(key);
-  let matches = window.IDIOMS.filter(({ko}) => decompose(ko).startsWith(parts));
+  const matches = [];
+  for (const {ko} of window.IDIOMS) {
+    const syllables = [...ko].map(decompose);
+    for (let start = 0; start < syllables.length; start++) {
+      let end = start;
+      let candidate = "";
+      while (end < syllables.length && candidate.length < parts.length) {
+        candidate += syllables[end++];
+      }
+      if (candidate.startsWith(parts)) {
+        matches.push({ko, start, end});
+        break;
+      }
+    }
+  }
   if (!matches.length && key.length >= 3) {
     const prefix = key.slice(0, 2);
-    matches = window.IDIOMS.filter(({ko}) => ko.startsWith(prefix));
+    for (const {ko} of window.IDIOMS) {
+      if (ko.startsWith(prefix)) matches.push({ko, start:0, end:2});
+    }
   }
-  return matches.slice(0, limit).map(({ko}) => ko);
+  return matches.sort((a,b) => a.start - b.start).slice(0, Math.min(limit, 6));
+}
+
+function search(query, limit = 6) {
+  return searchMatches(query, limit).map(({ko}) => ko);
 }
 
 function suggest(s) {
@@ -119,15 +139,23 @@ if (typeof document !== "undefined") {
       closeMenu();
       if (input.getAttribute("aria-invalid") === "true") validate(input);
       const key = normalize(input.value);
-      const names = search(key);
-      if (!names.length || (names.length === 1 && names[0] === key)) return;
-      names.forEach((ko, j) => {
+      const matches = searchMatches(key);
+      if (!matches.length || (matches.length === 1 && matches[0].ko === key)) return;
+      matches.forEach(({ko, start, end}, j) => {
         const option = document.createElement("div");
         option.id = list.id + "-" + j;
         option.setAttribute("role", "option");
         option.setAttribute("aria-selected", "false");
-        option.textContent = ko;
+        const name = document.createElement("span");
+        for (const [index, ch] of [...ko].entries()) {
+          const letter = document.createElement("span");
+          letter.textContent = ch;
+          if (index >= start && index < end) letter.className = "match";
+          name.append(letter);
+        }
+        option.append(name);
         const hanja = document.createElement("span");
+        hanja.className = "hanja";
         hanja.textContent = lookup(ko).hanja;
         option.append(hanja);
         option.addEventListener("pointerdown", e => e.preventDefault());
