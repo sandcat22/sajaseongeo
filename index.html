@@ -48,7 +48,9 @@ article p:first-of-type{color:#d1e4db;font-size:15px}
 #preview{flex-basis:100%;color:var(--yellow);font-weight:bold}
 #preview:empty{display:none}
 #preview img{display:block;width:100%}
-#status{min-height:28px;color:var(--yellow)}
+#copy{flex:2}
+#shareText{width:100%;padding:8px;font:inherit;overflow-wrap:anywhere}
+#status{min-height:28px;font-weight:bold;color:var(--yellow)}
 </style>
 </head>
 <body>
@@ -76,9 +78,10 @@ article p:first-of-type{color:#d1e4db;font-size:15px}
 <div class="actions">
 <button class="primary" id="save">결과 사진 클립보드에 복사</button>
 <div id="preview" aria-live="polite"></div>
-<button id="reset">다시하기</button><button id="copy">글자만 복사</button>
+<button id="reset">다시하기</button><button id="copy">친구에게 추천 링크 복사</button>
 </div>
 <p id="status" role="status"></p>
+<textarea id="shareText" aria-label="추천 문구와 링크" aria-describedby="status" rows="5" readonly hidden></textarea>
 </section>
 <footer>재미로 보는 심리 테스트예요</footer>
 </main>

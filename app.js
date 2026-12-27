@@ -284,10 +284,15 @@ if (typeof document !== "undefined") {
   }
 
   const preview = get("preview");
+  const shareText = get("shareText");
+  const invitation = "지금 생각나는 사자성어 3개만 적어 보세요. 내 속마음이 나와요!\nhttps://sandcat22.github.io/sajaseongeo/";
   let generation = 0;
   let previewURL;
   function clearPreview() {
     generation++;
+    status.textContent = "";
+    shareText.hidden = true;
+    shareText.value = "";
     preview.replaceChildren();
     if (previewURL) URL.revokeObjectURL(previewURL);
     previewURL = null;
@@ -295,7 +300,6 @@ if (typeof document !== "undefined") {
 
   get("save").onclick = async () => {
     clearPreview();
-    status.textContent = "";
     const current = generation;
     const blobPromise = new Promise((resolve, reject) => {
       drawResult().toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png");
@@ -333,7 +337,6 @@ if (typeof document !== "undefined") {
     clearPreview();
     form.reset();
     cards.replaceChildren();
-    status.textContent = "";
     get("result").hidden = true;
     get("start").hidden = false;
     inputs[0].focus();
@@ -341,16 +344,17 @@ if (typeof document !== "undefined") {
 
   get("copy").onclick = async () => {
     clearPreview();
-    status.textContent = "";
     const current = generation;
     try {
-      await navigator.clipboard.writeText(cards.innerText);
-      if (current === generation) status.textContent = "결과를 복사했어요!";
+      await navigator.clipboard.writeText(invitation);
+      if (current === generation) status.textContent = "추천 링크를 복사했어요! 카톡이나 카페에 붙여넣기 하세요";
     } catch {
       if (current !== generation) return;
-      const selection = window.getSelection();
-      selection?.selectAllChildren(cards);
-      status.textContent = "자동 복사가 어려워요. 결과를 직접 복사해 주세요.";
+      status.textContent = "길게 눌러(또는 Ctrl+C) 복사해 주세요";
+      shareText.value = invitation;
+      shareText.hidden = false;
+      shareText.focus();
+      shareText.select();
     }
   };
 }
