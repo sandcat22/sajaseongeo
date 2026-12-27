@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사자성어 심리 테스트</title>
+<style>
+*{box-sizing:border-box}
+:root{--yellow:#ffe583;--chalk:#fffdf1}
+body{margin:0;background:radial-gradient(ellipse at 45% 30%,#225949,#103d34 85%);color:var(--chalk);font-family:"Malgun Gothic",sans-serif;min-height:100vh;display:grid;place-items:center;word-break:keep-all}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.14;background:url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='%68ttp%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.68' numOctaves='3'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E")}
+main{width:min(92vw,540px);padding:36px 0;text-align:center}
+svg{display:block;margin:auto;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+h2:focus{outline:none}
+h1,h2{font-family:"궁서","Batang",serif;letter-spacing:-.055em;margin:16px 0;font-size:clamp(28px,7.9vw,46px)}
+em{color:var(--yellow);font-style:normal;position:relative}
+em:after{content:"";position:absolute;bottom:-7px;left:0;width:100%;height:5px;border-top:3px solid;border-radius:50%;transform:rotate(-2deg)}
+p{line-height:1.7;margin:8px 0}
+form{margin:32px auto 0;width:92%}
+label{display:flex;align-items:center;gap:16px;border-bottom:2px solid #fffde7aa;padding:10px 4px}
+label:focus-within{border-color:var(--yellow)}
+b{font:italic bold 22px Georgia;color:var(--yellow);border:2px solid;border-radius:48% 53% 46% 55%;width:35px;height:35px}
+input,button{font:inherit;color:inherit;border:0;background:none}
+input{width:0;flex:1;font-size:20px;padding:6px 0;outline:none}
+input::placeholder{color:#d0ded5;font-size:17px}
+small{display:block;text-align:left;color:var(--yellow);min-height:24px;padding-top:4px}
+button{cursor:pointer;border:2px solid;border-radius:9px;padding:14px;font-weight:bold;font-size:17px}
+button:hover{filter:brightness(1.09);transform:translateY(-2px)}
+.primary{background:var(--yellow);color:#153f35;border-color:var(--yellow);box-shadow:0 4px #cdb45d}
+form button{width:100%;margin-top:12px}
+footer{margin-top:26px;font-size:14px;color:#c4d7cd}
+article{text-align:left;border:1px solid #fff9;padding:19px;margin:18px 0;border-radius:5px;background:#103c332e}
+h3{margin:0;color:var(--yellow);font-size:16px}
+strong{display:block;font-size:21px;margin-top:9px}
+article p:first-of-type{color:#d1e4db;font-size:15px}
+.actions{display:flex;gap:12px}.actions button{flex:1;padding:13px 4px}
+#status{min-height:28px;color:var(--yellow)}
+</style>
+</head>
+<body>
+<main>
+<section id="start">
+<svg width="180" height="80" viewBox="0 0 180 80" aria-hidden="true">
+<path d="M90 68Q71 54 45 60L47 12Q71 8 90 21Q106 8 133 12L135 60Q108 54 90 68V21M41 19L39 66Q64 61 90 73Q112 62 141 66L139 19M56 25Q68 23 81 30M56 36Q68 34 80 40M55 46L68 47"/>
+<path stroke="#ffe583" d="M106 30Q107 22 116 23C127 24 127 34 120 38Q115 41 115 45M115 51l1 1M17 18L20 29L30 32L20 35L17 46L14 35L4 32L14 29ZM148 20l8-12M154 27l17-7M155 36l11 2"/>
+</svg>
+<h1>사자성어 <em>심리 테스트</em></h1>
+<p>지금 생각나는 사자성어를 순서대로 세 개 적어 보세요</p>
+<form>
+<label><b aria-hidden="true">1</b><input aria-label="첫 번째 사자성어" placeholder="첫 번째 사자성어" aria-describedby="e1"></label><small id="e1"></small>
+<label><b aria-hidden="true">2</b><input aria-label="두 번째 사자성어" placeholder="두 번째 사자성어" aria-describedby="e2"></label><small id="e2"></small>
+<label><b aria-hidden="true">3</b><input aria-label="세 번째 사자성어" placeholder="세 번째 사자성어" aria-describedby="e3"></label><small id="e3"></small>
+<button class="primary">결과 보기　→</button>
+</form>
+</section>
+<section id="result" hidden>
+<h2 tabindex="-1">세 글귀에 담긴 <em>내 마음</em></h2>
+<div id="cards"></div>
+<div class="actions"><button id="reset">다시하기</button><button class="primary" id="copy">결과 복사</button></div>
+<p id="status" role="status"></p>
+</section>
+<footer>재미로 보는 심리 테스트예요</footer>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
