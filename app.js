@@ -16,7 +16,30 @@ function suggest(s) {
     .sort((a,b) => b.score - a.score).slice(0,3).map(item => item.ko);
 }
 
-if (typeof module !== "undefined") module.exports = {normalize, lookup, suggest};
+function wrapText(text, maxWidth, measure) {
+  const lines = [];
+  let line = "";
+  for (const word of text.match(/\S+/gu) || []) {
+    const candidate = line ? line + " " + word : word;
+    if (measure(candidate) <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = "";
+    for (const ch of word) {
+      if (line && measure(line + ch) > maxWidth) {
+        lines.push(line);
+        line = "";
+      }
+      line += ch;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+if (typeof module !== "undefined") module.exports = {normalize, lookup, suggest, wrapText};
 
 if (typeof document !== "undefined") {
   const get = id => document.getElementById(id);
@@ -80,7 +103,101 @@ if (typeof document !== "undefined") {
     document.querySelector("h2").focus();
   });
 
+  function drawResult() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    const ctx = canvas.getContext("2d");
+    const chalk = "#fffdf1";
+    const styles = [
+      ["bold 36px", "#ffe583", 54],
+      ["bold 52px", chalk, 80],
+      ["36px", "#d1e4db", 54],
+      ["40px", chalk, 64]
+    ];
+    let y = 168;
+    const layout = [...cards.querySelectorAll("article")].map(card => {
+      const top = y;
+      y += 40;
+      const blocks = [...card.children].map((child, i) => {
+        const [size, color, step] = styles[i];
+        const font = size + ' "Malgun Gothic", sans-serif';
+        ctx.font = font;
+        const lines = wrapText(child.textContent, 904, s => ctx.measureText(s).width);
+        const start = y;
+        y += lines.length * step + 12;
+        return {font, color, step, lines, start};
+      });
+      y += 24;
+      const height = y - top;
+      y += 32;
+      return {top, height, blocks};
+    });
+
+    canvas.height = y + 80;
+    const board = ctx.createLinearGradient(0, 0, 1080, canvas.height);
+    board.addColorStop(0, "#225949");
+    board.addColorStop(1, "#103d34");
+    ctx.fillStyle = board;
+    ctx.fillRect(0, 0, 1080, canvas.height);
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillStyle = chalk;
+    ctx.font = 'bold 64px "Batang", serif';
+    ctx.fillText(get("result").querySelector("h2").textContent, 540, 88);
+    ctx.font = "30px sans-serif";
+    ctx.fillStyle = "#c4d7cd";
+    ctx.fillText("sandcat22.github.io/sajaseongeo", 540, y + 24);
+    ctx.textAlign = "left";
+    ctx.strokeStyle = "#91b4a6";
+    ctx.lineWidth = 2;
+    for (const {top, height, blocks} of layout) {
+      ctx.fillStyle = "#153f35";
+      ctx.fillRect(44, top, 992, height);
+      ctx.strokeRect(44, top, 992, height);
+      for (const {font, color, step, lines, start} of blocks) {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        lines.forEach((line, i) => ctx.fillText(line, 88, start + (i + 0.5) * step));
+      }
+    }
+    return canvas;
+  }
+
+  const preview = get("preview");
+  let generation = 0;
+  let previewURL;
+  function clearPreview() {
+    generation++;
+    preview.replaceChildren();
+    if (previewURL) URL.revokeObjectURL(previewURL);
+    previewURL = null;
+  }
+
+  get("save").onclick = () => {
+    clearPreview();
+    const current = generation;
+    drawResult().toBlob(blob => {
+      if (current !== generation) return;
+      if (!blob) {
+        preview.textContent = "사진을 만들지 못했어요. 다시 시도해 주세요.";
+        return;
+      }
+      previewURL = URL.createObjectURL(blob);
+      const image = document.createElement("img");
+      image.alt = "사자성어 결과 사진";
+      image.src = previewURL;
+      const hint = document.createElement("p");
+      hint.textContent = "저장이 안 되면 사진을 길게 눌러 저장하세요";
+      preview.append(hint, image);
+      const link = document.createElement("a");
+      link.href = previewURL;
+      link.download = "사자성어-결과.png";
+      link.click();
+    }, "image/png");
+  };
+
   get("reset").onclick = () => {
+    clearPreview();
     form.reset();
     cards.replaceChildren();
     status.textContent = "";
