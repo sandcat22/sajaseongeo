@@ -23,6 +23,10 @@ b{font:italic bold 22px Georgia;color:var(--yellow);border:2px solid;border-radi
 input,button{font:inherit;color:inherit;border:0;background:none}
 input{width:0;flex:1;font-size:20px;padding:6px 0;outline:none}
 input::placeholder{color:#d0ded5;font-size:17px}
+[role=listbox]{background:#103d34;border:1px solid #91b4a6;border-radius:0 0 9px 9px;text-align:left}
+[role=option]{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;min-height:46px;font-size:17px;cursor:pointer;touch-action:manipulation}
+[role=option] span{color:#c4d7cd;font-size:16px}
+[role=option]:hover,[role=option][aria-selected=true]{background:#285f50;color:var(--yellow)}
 small{display:block;text-align:left;color:var(--yellow);min-height:24px;padding-top:4px}
 button{cursor:pointer;border:2px solid;border-radius:9px;padding:14px;font-weight:bold;font-size:17px}
 button:hover{filter:brightness(1.09);transform:translateY(-2px)}
@@ -51,9 +55,12 @@ article p:first-of-type{color:#d1e4db;font-size:15px}
 <h1>사자성어 <em>심리 테스트</em></h1>
 <p>지금 생각나는 사자성어를 순서대로 세 개 적어 보세요</p>
 <form>
-<label><b aria-hidden="true">1</b><input aria-label="첫 번째 사자성어" placeholder="첫 번째 사자성어" aria-describedby="e1"></label><small id="e1"></small>
-<label><b aria-hidden="true">2</b><input aria-label="두 번째 사자성어" placeholder="두 번째 사자성어" aria-describedby="e2"></label><small id="e2"></small>
-<label><b aria-hidden="true">3</b><input aria-label="세 번째 사자성어" placeholder="세 번째 사자성어" aria-describedby="e3"></label><small id="e3"></small>
+<label><b aria-hidden="true">1</b><input aria-label="첫 번째 사자성어" placeholder="첫 번째 사자성어" aria-describedby="e1" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="list1"></label>
+<div id="list1" role="listbox" aria-label="사자성어 후보" hidden></div><small id="e1"></small>
+<label><b aria-hidden="true">2</b><input aria-label="두 번째 사자성어" placeholder="두 번째 사자성어" aria-describedby="e2" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="list2"></label>
+<div id="list2" role="listbox" aria-label="사자성어 후보" hidden></div><small id="e2"></small>
+<label><b aria-hidden="true">3</b><input aria-label="세 번째 사자성어" placeholder="세 번째 사자성어" aria-describedby="e3" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="list3"></label>
+<div id="list3" role="listbox" aria-label="사자성어 후보" hidden></div><small id="e3"></small>
 <button class="primary">결과 보기　→</button>
 </form>
 </section>

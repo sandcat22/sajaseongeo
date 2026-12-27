@@ -8,6 +8,43 @@ function lookup(s) {
   return window.IDIOMS.find(item => item.ko === key);
 }
 
+const initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const vowels = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
+const finals = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+const splitJamo = {
+  ㅘ:"ㅗㅏ", ㅙ:"ㅗㅐ", ㅚ:"ㅗㅣ", ㅝ:"ㅜㅓ", ㅞ:"ㅜㅔ", ㅟ:"ㅜㅣ", ㅢ:"ㅡㅣ",
+  ㄳ:"ㄱㅅ", ㄵ:"ㄴㅈ", ㄶ:"ㄴㅎ", ㄺ:"ㄹㄱ", ㄻ:"ㄹㅁ", ㄼ:"ㄹㅂ",
+  ㄽ:"ㄹㅅ", ㄾ:"ㄹㅌ", ㄿ:"ㄹㅍ", ㅀ:"ㄹㅎ", ㅄ:"ㅂㅅ"
+};
+
+function decompose(word) {
+  let parts = "";
+  for (const ch of word) {
+    const n = ch.charCodeAt(0) - 0xac00;
+    if (n < 0) {
+      parts += splitJamo[ch] || ch;
+      continue;
+    }
+    const lead = initials[Math.floor(n / 588)];
+    const vowel = vowels[Math.floor(n / 28) % 21];
+    const tail = finals[n % 28].trim();
+    parts += lead + (splitJamo[vowel] || vowel) + (splitJamo[tail] || tail);
+  }
+  return parts;
+}
+
+function search(query, limit = 6) {
+  const key = normalize(query).replace(/[\u318D\u318E\u119E\u11A2\u00B7\u2025]+$/u, "");
+  if (key.length < 2 || !/^[가-힣ㄱ-ㅎㅏ-ㅣ]+$/.test(key) || limit <= 0) return [];
+  const parts = decompose(key);
+  let matches = window.IDIOMS.filter(({ko}) => decompose(ko).startsWith(parts));
+  if (!matches.length && key.length >= 3) {
+    const prefix = key.slice(0, 2);
+    matches = window.IDIOMS.filter(({ko}) => ko.startsWith(prefix));
+  }
+  return matches.slice(0, limit).map(({ko}) => ko);
+}
+
 function suggest(s) {
   const key = normalize(s);
   return window.IDIOMS.map(({ko}) => ({
@@ -39,7 +76,7 @@ function wrapText(text, maxWidth, measure) {
   return lines;
 }
 
-if (typeof module !== "undefined") module.exports = {normalize, lookup, suggest, wrapText};
+if (typeof module !== "undefined") module.exports = {normalize, lookup, search, suggest, wrapText};
 
 if (typeof document !== "undefined") {
   const get = id => document.getElementById(id);
@@ -58,13 +95,67 @@ if (typeof document !== "undefined") {
     return !error;
   }
 
+  let closeMenu = () => {};
   inputs.forEach((input,i) => {
+    const list = get("list" + (i+1));
+    let active = -1;
+    function close() {
+      active = -1;
+      list.hidden = true;
+      list.replaceChildren();
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      closeMenu = () => {};
+    }
+    function choose(ko) {
+      input.blur();
+      input.value = ko;
+      validate(input);
+      close();
+      (inputs[i+1] || form.querySelector("button")).focus();
+    }
+    input.addEventListener("blur", close);
     input.addEventListener("input", () => {
+      closeMenu();
       if (input.getAttribute("aria-invalid") === "true") validate(input);
+      const key = normalize(input.value);
+      const names = search(key);
+      if (!names.length || (names.length === 1 && names[0] === key)) return;
+      names.forEach((ko, j) => {
+        const option = document.createElement("div");
+        option.id = list.id + "-" + j;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.textContent = ko;
+        const hanja = document.createElement("span");
+        hanja.textContent = lookup(ko).hanja;
+        option.append(hanja);
+        option.addEventListener("pointerdown", e => e.preventDefault());
+        option.addEventListener("mousedown", e => e.preventDefault());
+        option.addEventListener("click", () => choose(ko));
+        list.append(option);
+      });
+      closeMenu = close;
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
     });
     input.addEventListener("keydown", e => {
-      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape") return close();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (!list.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        const count = list.children.length;
+        const down = e.key === "ArrowDown";
+        active = active < 0 ? (down ? 0 : count-1) : (active + (down ? 1 : -1) + count) % count;
+        [...list.children].forEach((option,j) => option.setAttribute("aria-selected", String(j === active)));
+        const option = list.children[active];
+        input.setAttribute("aria-activedescendant", option.id);
+        option.scrollIntoView({block:"nearest"});
+        return;
+      }
+      if (e.key !== "Enter") return;
       e.preventDefault();
+      if (active >= 0) return list.children[active].click();
       if (i === 2) form.requestSubmit();
       else if (validate(input)) inputs[i+1].focus();
     });
@@ -95,6 +186,7 @@ if (typeof document !== "undefined") {
 
   form.addEventListener("submit", e => {
     e.preventDefault();
+    closeMenu();
     const invalid = inputs.filter(input => !validate(input));
     if (invalid.length) return invalid[0].focus();
     cards.replaceChildren(...inputs.map((input,i) => makeCard(normalize(input.value), i)));
@@ -209,6 +301,7 @@ if (typeof document !== "undefined") {
   };
 
   get("reset").onclick = () => {
+    closeMenu();
     clearPreview();
     form.reset();
     cards.replaceChildren();
