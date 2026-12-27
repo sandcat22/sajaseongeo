@@ -173,27 +173,39 @@ if (typeof document !== "undefined") {
     previewURL = null;
   }
 
-  get("save").onclick = () => {
+  get("save").onclick = async () => {
     clearPreview();
+    status.textContent = "";
     const current = generation;
-    drawResult().toBlob(blob => {
-      if (current !== generation) return;
-      if (!blob) {
-        preview.textContent = "사진을 만들지 못했어요. 다시 시도해 주세요.";
+    const blobPromise = new Promise((resolve, reject) => {
+      drawResult().toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png");
+    });
+    try {
+      // Safari requires write() during the click, before PNG encoding finishes.
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        const writing = navigator.clipboard.write([new ClipboardItem({"image/png": blobPromise})]);
+        await Promise.all([blobPromise, writing]);
+        if (current === generation) {
+          preview.textContent = "클립보드에 복사했어요! 카페 글쓰기 화면에서 붙여넣기(Ctrl+V) 하세요";
+        }
         return;
       }
+    } catch {
+      // Reuse the same PNG for manual copying if clipboard access fails.
+    }
+    try {
+      const blob = await blobPromise;
+      if (current !== generation) return;
       previewURL = URL.createObjectURL(blob);
       const image = document.createElement("img");
       image.alt = "사자성어 결과 사진";
       image.src = previewURL;
       const hint = document.createElement("p");
-      hint.textContent = "저장이 안 되면 사진을 길게 눌러 저장하세요";
+      hint.textContent = "자동 복사가 안 되는 브라우저예요. 사진을 길게 눌러(PC 는 오른쪽 클릭) 복사하거나 저장하세요";
       preview.append(hint, image);
-      const link = document.createElement("a");
-      link.href = previewURL;
-      link.download = "사자성어-결과.png";
-      link.click();
-    }, "image/png");
+    } catch {
+      if (current === generation) preview.textContent = "사진을 만들지 못했어요. 다시 시도해 주세요.";
+    }
   };
 
   get("reset").onclick = () => {
@@ -207,10 +219,14 @@ if (typeof document !== "undefined") {
   };
 
   get("copy").onclick = async () => {
+    clearPreview();
+    status.textContent = "";
+    const current = generation;
     try {
       await navigator.clipboard.writeText(cards.innerText);
-      status.textContent = "결과를 복사했어요!";
+      if (current === generation) status.textContent = "결과를 복사했어요!";
     } catch {
+      if (current !== generation) return;
       const selection = window.getSelection();
       selection?.selectAllChildren(cards);
       status.textContent = "자동 복사가 어려워요. 결과를 직접 복사해 주세요.";

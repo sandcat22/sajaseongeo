@@ -35,6 +35,8 @@ strong{display:block;font-size:21px;margin-top:9px}
 article p:first-of-type{color:#d1e4db;font-size:15px}
 .actions{display:flex;flex-wrap:wrap;gap:12px}.actions button{flex:1;padding:13px 4px}
 #save{flex-basis:100%}
+#preview{flex-basis:100%;color:var(--yellow);font-weight:bold}
+#preview:empty{display:none}
 #preview img{display:block;width:100%}
 #status{min-height:28px;color:var(--yellow)}
 </style>
@@ -59,10 +61,10 @@ article p:first-of-type{color:#d1e4db;font-size:15px}
 <h2 tabindex="-1">세 글귀에 담긴 <em>내 마음</em></h2>
 <div id="cards"></div>
 <div class="actions">
-<button class="primary" id="save">사진으로 저장</button>
-<button id="reset">다시하기</button><button id="copy">결과 복사</button>
-</div>
+<button class="primary" id="save">결과 사진 클립보드에 복사</button>
 <div id="preview" aria-live="polite"></div>
+<button id="reset">다시하기</button><button id="copy">글자만 복사</button>
+</div>
 <p id="status" role="status"></p>
 </section>
 <footer>재미로 보는 심리 테스트예요</footer>
